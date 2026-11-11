@@ -133,6 +133,8 @@ public class UjiKonsol {
         judul("7. CRUD Pemeriksaan");
         Pemeriksaan pBaru = periksaC.tambah("RM002", "DR001", LocalDate.now(), "Flu", "Common cold", 20000, null);
         cek("Tambah pemeriksaan umum pasien umum = Rp 70.000", pBaru.hitungBiaya() == 70000);
+        cekGagal("Pemeriksaan kembar (pasien, dokter, tanggal sama) ditolak",
+            () -> periksaC.tambah("RM002", "DR001", LocalDate.now(), "Flu", "Common cold", 20000, null));
         cekGagal("Pemeriksaan gigi tanpa tindakan ditolak",
             () -> periksaC.tambah("RM002", "DR003", LocalDate.now(), "Sakit gigi", "", 0, null));
         cekGagal("Dokter tidak aktif ditolak",

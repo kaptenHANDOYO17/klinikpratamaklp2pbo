@@ -11,7 +11,7 @@ Aplikasi menerapkan 4 pilar OOP, pola **MVC + DAO**, dan menyimpan data secara p
 |---|---|---|---|
 | 1 | Handoyo | 21120124120040 | Desain kelas, model, exception, DAO, controller, tampilan Swing, pengujian |
 | 2 | Thufail Bima Putra Raditya | 21120124130049 | Pengujian konsol (UjiKonsol bagian 10–13: enkapsulasi, validasi dokter, polimorfisme tindakan gigi, pencarian/overloading) |
-| 3 | Mikail Hikam Altiyar | 21120124130102 | *(dalam pengerjaan)* |
+| 3 | Mikail Hikam Altiyar | 21120124130102 | Pengujian GUI tab Pemeriksaan dan perbaikan bug duplikasi data (`PemeriksaanController`: validasi pasien + dokter + tanggal yang sama, pop-up seperti Form Pasien/Dokter; UjiKonsol bagian 7: uji pemeriksaan kembar ditolak) |
 
 ## Fitur
 
