@@ -172,6 +172,7 @@ public class UjiKonsol {
         ujiValidasiDokter(dokterC, pasienC);
         ujiPolimorfismeTindakanGigi(periksaC);
         ujiPencarianDanOverloading(pasienC, dokterC, periksaC);
+        ujiKuotaHarianDokterGigi(folder, dokterC, periksaC);
         hapusFolder(folderUji);
         System.out.println();
         System.out.println("==============================");
@@ -279,6 +280,59 @@ public class UjiKonsol {
                 JenisPasien.UMUM, ""));
         cekGagal("Hapus pasien tanpa memilih (null) ditolak", () -> pasienC.hapus(null));
         cekGagal("Hapus pemeriksaan yang tidak ada ditolak", () -> periksaC.hapus("PR999"));
+    }
+
+    /** 14. Kuota harian dokter gigi: validasi, penolakan saat penuh, dan penyimpanan ke file. */
+    private static void ujiKuotaHarianDokterGigi(String folder, DokterController dokterC,
+                                                 PemeriksaanController periksaC) throws Exception {
+        judul("14. Kuota harian dokter gigi");
+        LocalDate hariIni = LocalDate.now();
+
+        // --- validasi di model (enkapsulasi) ---
+        cekGagal("Kuota 0 untuk dokter gigi ditolak", () -> new Dokter("DR900", "drg. Coba Saja",
+                "081300009999", "Jl. C", Poli.GIGI, "SIP.446/900/2024", true, 0));
+        cekGagal("Kuota 51 untuk dokter gigi ditolak", () -> new Dokter("DR900", "drg. Coba Saja",
+                "081300009999", "Jl. C", Poli.GIGI, "SIP.446/900/2024", true, 51));
+        Dokter umum = new Dokter("DR900", "dr. Coba Saja", "081300009999", "Jl. C", Poli.UMUM,
+                "SIP.446/900/2024", true, 99);
+        cek("Dokter Poli Umum tidak memakai kuota (disimpan 0)", !umum.punyaKuota() && umum.getKuotaHarian() == 0);
+        Dokter gigiLama = new Dokter("DR901", "drg. Coba Saja", "081300009999", "Jl. C", Poli.GIGI,
+                "SIP.446/901/2024", true);
+        cek("Konstruktor tanpa kuota -> kuota default " + Dokter.KUOTA_DEFAULT,
+                gigiLama.getKuotaHarian() == Dokter.KUOTA_DEFAULT);
+
+        // --- aturan kuota di controller ---
+        Dokter d = dokterC.tambah("drg. Kuota Uji", "081300007777", "Jl. Cempaka 7", Poli.GIGI,
+                "SIP.446/777/2024", true, 2);
+        String id = d.getId();
+        cek("Tambah dokter gigi dengan kuota 2", dokterC.getById(id).getKuotaHarian() == 2);
+        cek("Sisa kuota awal = 2", periksaC.sisaKuota(id, hariIni) == 2);
+        Pemeriksaan p1 = periksaC.tambah("RM002", id, hariIni, "Sakit gigi", "", 0, TindakanGigi.TAMBAL);
+        periksaC.tambah("RM004", id, hariIni, "Gigi goyang", "", 0, TindakanGigi.CABUT);
+        cek("Setelah 2 pasien, sisa kuota = 0", periksaC.sisaKuota(id, hariIni) == 0);
+        cekGagal("Pasien ke-3 di hari yang sama ditolak (kuota penuh)",
+                () -> periksaC.tambah("RM001", id, hariIni, "Gigi ngilu", "", 0, TindakanGigi.SCALING));
+        cek("Tanggal lain kuotanya masih utuh", periksaC.sisaKuota(id, hariIni.minusDays(1)) == 2);
+        periksaC.ubah(p1.getId(), "RM002", id, hariIni, "Sakit gigi berlubang", "Karies", 0, TindakanGigi.TAMBAL);
+        cek("Ubah data pemeriksaan yang sudah ada tetap boleh walau kuota penuh",
+                periksaC.getById(p1.getId()).getDiagnosa().equals("Karies"));
+        cek("Dokter Poli Umum tanpa batas kuota (sisa = -1)", periksaC.sisaKuota("DR001", hariIni) == -1);
+
+        dokterC.ubah(id, "drg. Kuota Uji", "081300007777", "Jl. Cempaka 7", Poli.GIGI, "SIP.446/777/2024", true);
+        cek("Ubah dokter tanpa isi kuota -> kuota lama (2) dipertahankan", dokterC.getById(id).getKuotaHarian() == 2);
+        dokterC.ubah(id, "drg. Kuota Uji", "081300007777", "Jl. Cempaka 7", Poli.GIGI, "SIP.446/777/2024", true, 3);
+        cek("Kuota dinaikkan jadi 3 -> sisa kuota = 1", periksaC.sisaKuota(id, hariIni) == 1);
+        cek("Setelah kuota dinaikkan, pasien ke-3 diterima",
+                periksaC.tambah("RM001", id, hariIni, "Gigi ngilu", "", 0, TindakanGigi.SCALING) != null);
+
+        // --- penyimpanan file ---
+        cek("Baca ulang file: kuota dokter tetap 3", new DokterDao(folder).cariById(id).getKuotaHarian() == 3);
+        Path folderLama = Files.createTempDirectory("klinik-uji-lama");
+        Files.writeString(folderLama.resolve("dokter.txt"),
+                "DR001|drg. Data Lama|081300001234|Jl. Lama 1|GIGI|SIP.446/300/2023|true\n");
+        cek("File lama (tanpa kolom kuota) tetap terbaca dengan kuota default",
+                new DokterDao(folderLama.toString()).cariById("DR001").getKuotaHarian() == Dokter.KUOTA_DEFAULT);
+        hapusFolder(folderLama);
     }
 
     // ===== Alat bantu uji sederhana =====
