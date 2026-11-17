@@ -75,6 +75,7 @@ public class PemeriksaanController {
         Pemeriksaan baru = buatObjek(pemeriksaanDao.buatIdBaru(), pasien, dokter, tanggal, keluhan,
                 diagnosa, biayaObat, pasien.getJenisPasien(), tindakan);
         cekBelumTerduplikasi(pasien, dokter, tanggal, null);
+        cekKuotaHarian(dokter, tanggal, null);
         pemeriksaanDao.tambah(baru);
         return baru;
     }
@@ -98,6 +99,7 @@ public class PemeriksaanController {
                 ? lama.getCaraBayar() : pasien.getJenisPasien();
         Pemeriksaan baru = buatObjek(id, pasien, dokter, tanggal, keluhan, diagnosa, biayaObat, caraBayar, tindakan);
         cekBelumTerduplikasi(pasien, dokter, tanggal, id);
+        cekKuotaHarian(dokter, tanggal, id);
         pemeriksaanDao.ubah(baru);
         return baru;
     }
@@ -118,6 +120,45 @@ public class PemeriksaanController {
         Pemeriksaan sementara = buatObjek("ESTIMASI", pasien, dokter, tanggal, keluhan, diagnosa,
                 biayaObat, pasien.getJenisPasien(), tindakan);
         return sementara.hitungBiaya(); // polimorfisme: Umum/Gigi menghitung dengan cara masing-masing
+    }
+
+    // ===== Kuota harian dokter gigi =====
+
+    /**
+     * Sisa kuota dokter pada tanggal tertentu (untuk ditampilkan di form pemeriksaan).
+     * Mengembalikan -1 jika dokter tidak dibatasi kuota (dokter Poli Umum) atau tidak ditemukan.
+     */
+    public int sisaKuota(String idDokter, LocalDate tanggal) {
+        Dokter dokter = (idDokter == null) ? null : dokterDao.cariById(idDokter);
+        if (dokter == null || !dokter.punyaKuota() || tanggal == null) {
+            return -1;
+        }
+        return Math.max(0, dokter.getKuotaHarian() - hitungPasienDokter(dokter.getId(), tanggal, null));
+    }
+
+    /** Jumlah pemeriksaan milik dokter pada tanggal tersebut. idDikecualikan = data yang sedang diubah. */
+    private int hitungPasienDokter(String idDokter, LocalDate tanggal, String idDikecualikan) {
+        int jumlah = 0;
+        for (Pemeriksaan p : pemeriksaanDao.getAll()) {
+            if (p.getDokter().getId().equals(idDokter) && p.getTanggal().equals(tanggal)
+                    && !p.getId().equals(idDikecualikan)) {
+                jumlah++;
+            }
+        }
+        return jumlah;
+    }
+
+    /** Menolak pemeriksaan baru jika kuota harian dokter gigi pada tanggal itu sudah penuh. */
+    private void cekKuotaHarian(Dokter dokter, LocalDate tanggal, String idDikecualikan) throws ValidasiException {
+        if (!dokter.punyaKuota()) {
+            return;
+        }
+        int terpakai = hitungPasienDokter(dokter.getId(), tanggal, idDikecualikan);
+        if (terpakai >= dokter.getKuotaHarian()) {
+            throw new ValidasiException("Kuota harian " + dokter.getNama() + " pada tanggal "
+                    + FormatUtil.tanggal(tanggal) + " sudah penuh (" + terpakai + "/" + dokter.getKuotaHarian()
+                    + " pasien).\nPilih dokter gigi lain atau tanggal lain.");
+        }
     }
 
     // ===== Bantuan =====

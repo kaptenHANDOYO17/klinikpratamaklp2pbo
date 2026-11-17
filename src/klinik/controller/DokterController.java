@@ -65,19 +65,34 @@ public class DokterController {
 
     public Dokter tambah(String nama, String noTelp, String alamat, Poli poli, String noSip, boolean aktif)
             throws ValidasiException, DataException {
-        Dokter dokter = new Dokter(dokterDao.buatIdBaru(), nama, noTelp, alamat, poli, noSip, aktif);
+        return tambah(nama, noTelp, alamat, poli, noSip, aktif, Dokter.KUOTA_DEFAULT);
+    }
+
+    /** OVERLOADING: tambah dokter sekaligus menentukan kuota harian (dipakai untuk dokter gigi). */
+    public Dokter tambah(String nama, String noTelp, String alamat, Poli poli, String noSip, boolean aktif,
+                         int kuotaHarian) throws ValidasiException, DataException {
+        Dokter dokter = new Dokter(dokterDao.buatIdBaru(), nama, noTelp, alamat, poli, noSip, aktif, kuotaHarian);
         cekSipBelumDipakai(dokter.getNoSip(), null);
         dokterDao.tambah(dokter);
         return dokter;
     }
 
+    /** Ubah dokter tanpa mengubah kuota: kuota lama dipertahankan (atau default jika belum punya). */
     public Dokter ubah(String id, String nama, String noTelp, String alamat, Poli poli, String noSip, boolean aktif)
             throws ValidasiException, DataException {
+        Dokter lama = (id == null) ? null : dokterDao.cariById(id);
+        int kuota = (lama != null && lama.getKuotaHarian() > 0) ? lama.getKuotaHarian() : Dokter.KUOTA_DEFAULT;
+        return ubah(id, nama, noTelp, alamat, poli, noSip, aktif, kuota);
+    }
+
+    /** OVERLOADING: ubah dokter termasuk kuota hariannya. */
+    public Dokter ubah(String id, String nama, String noTelp, String alamat, Poli poli, String noSip, boolean aktif,
+                       int kuotaHarian) throws ValidasiException, DataException {
         Dokter lama = (id == null) ? null : dokterDao.cariById(id);
         if (lama == null) {
             throw new ValidasiException("Pilih dokter di tabel terlebih dahulu.");
         }
-        Dokter dokter = new Dokter(id, nama, noTelp, alamat, poli, noSip, aktif);
+        Dokter dokter = new Dokter(id, nama, noTelp, alamat, poli, noSip, aktif, kuotaHarian);
         if (lama.getPoli() != dokter.getPoli() && pemeriksaanDao.adaUntukDokter(id)) {
             throw new ValidasiException("Poli tidak bisa diubah karena dokter ini sudah punya riwayat pemeriksaan.");
         }
