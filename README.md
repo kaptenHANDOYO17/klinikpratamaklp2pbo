@@ -10,7 +10,7 @@ Aplikasi menerapkan 4 pilar OOP, pola **MVC + DAO**, dan menyimpan data secara p
 | No | Nama | NIM | Bagian |
 |---|---|---|---|
 | 1 | Handoyo | 21120124120040 | Desain kelas, model, exception, DAO, controller, tampilan Swing, pengujian |
-| 2 | Thufail Bima Putra Raditya | 21120124130049 | Pengujian konsol (UjiKonsol bagian 10–13: enkapsulasi, validasi dokter, polimorfisme tindakan gigi, pencarian/overloading) |
+| 2 | Thufail Bima Putra Raditya | 21120124130049 | Pengujian konsol (UjiKonsol bagian 10–13: enkapsulasi, validasi dokter, polimorfisme tindakan gigi, pencarian/overloading); fitur kuota harian dokter gigi (`Dokter`, `DokterDao`, `PemeriksaanController`, form Dokter & Pemeriksaan, UjiKonsol bagian 14) |
 | 3 | Mikail Hikam Altiyar | 21120124130102 | Pengujian GUI tab Pemeriksaan dan perbaikan bug duplikasi data (`PemeriksaanController`: validasi pasien + dokter + tanggal yang sama, pop-up seperti Form Pasien/Dokter; UjiKonsol bagian 7: uji pemeriksaan kembar ditolak) |
 
 ## Fitur
@@ -20,6 +20,7 @@ Aplikasi menerapkan 4 pilar OOP, pola **MVC + DAO**, dan menyimpan data secara p
 | Login petugas | Akun awal `admin` / `admin123` |
 | CRUD Pasien | Pasien **BPJS** (wajib No. BPJS 13 digit) dan **Umum**; validasi NIK 16 digit, NIK tidak boleh kembar |
 | CRUD Dokter | Dokter **Poli Umum** dan **Poli Gigi (spesialis)**, status aktif/nonaktif praktik |
+| Kuota harian dokter gigi | Dokter Poli Gigi punya kuota pasien per hari (1–50, default 10, diatur lewat spinner). Pemeriksaan ditolak bila kuota tanggal itu penuh; sisa kuota tampil di form Pemeriksaan. Dokter Poli Umum tanpa batas |
 | CRUD Pemeriksaan | Pilih pasien, layanan, dokter, tindakan gigi; biaya dihitung otomatis |
 | Hitung biaya (polimorfisme) | `hitungBiaya()` berbeda untuk Poli Umum vs Poli Gigi, dan BPJS vs Umum |
 | Info (polimorfisme) | `tampilkanInfo()` berbeda untuk Pasien, Dokter, Petugas; struk pemeriksaan |
