@@ -63,6 +63,7 @@ public class PemeriksaanPanel extends JPanel implements HalamanData {
     private final JTextField txtDiagnosa = new JTextField(15);
     private final JSpinner spBiayaObat = UiUtil.spinnerRupiah(Pemeriksaan.BIAYA_OBAT_MAKS);
     private final JLabel lblBiaya = new JLabel();
+    private final JLabel lblKuota = new JLabel();
 
     private final Tombol btnTambah = new Tombol("Tambah", UiUtil.WARNA_SUKSES);
     private final Tombol btnUbah = new Tombol("Ubah", UiUtil.WARNA_UTAMA);
@@ -104,6 +105,7 @@ public class PemeriksaanPanel extends JPanel implements HalamanData {
         txtDiagnosa.setName("txtDiagnosa");
         spBiayaObat.setName("spBiayaObat");
         lblBiaya.setName("lblBiaya");
+        lblKuota.setName("lblKuota");
         txtCari.setName("txtCari");
         cbFilter.setName("cbFilter");
         tabel.setName("tabel");
@@ -137,6 +139,7 @@ public class PemeriksaanPanel extends JPanel implements HalamanData {
         UiUtil.tambahField(form, baris++, "Pasien", cbPasien);
         UiUtil.tambahField(form, baris++, "Layanan", panelLayanan);
         UiUtil.tambahField(form, baris++, "Dokter", cbDokter);
+        UiUtil.tambahField(form, baris++, "Sisa Kuota", lblKuota);
         UiUtil.tambahField(form, baris++, "Tindakan Gigi", cbTindakan);
         UiUtil.tambahField(form, baris++, "Keluhan", txtKeluhan);
         UiUtil.tambahField(form, baris++, "Diagnosa", txtDiagnosa);
@@ -187,6 +190,8 @@ public class PemeriksaanPanel extends JPanel implements HalamanData {
         btnStruk.addActionListener(e -> lihatStruk());
         rbUmum.addActionListener(e -> gantiLayanan());
         rbGigi.addActionListener(e -> gantiLayanan());
+        cbDokter.addActionListener(e -> perbaruiInfoKuota());
+        spTanggal.addChangeListener(e -> perbaruiInfoKuota());
         cbFilter.addActionListener(e -> muatTabel());
         UiUtil.saatTeksBerubah(txtCari, this::muatTabel);
         tabel.getSelectionModel().addListSelectionListener(e -> {
@@ -328,6 +333,25 @@ public class PemeriksaanPanel extends JPanel implements HalamanData {
     private void muatUlangSetelahSimpan() {
         bersihkanForm();
         muatTabel();
+    }
+
+    /** Menampilkan sisa kuota dokter gigi pada tanggal yang dipilih (dokter umum: tanpa batas). */
+    private void perbaruiInfoKuota() {
+        // nilai spinner dibaca langsung (tanpa commitEdit) agar aman dipanggil dari ChangeListener
+        LocalDate tanggal = ((java.util.Date) spTanggal.getValue()).toInstant()
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        int sisa = controller.sisaKuota(idDokterTerpilih(), tanggal);
+        Dokter d = (Dokter) cbDokter.getSelectedItem();
+        if (sisa < 0 || d == null) {
+            lblKuota.setText("- (tanpa batas)");
+            lblKuota.setForeground(UiUtil.WARNA_ABU);
+        } else if (sisa == 0) {
+            lblKuota.setText("PENUH (0 dari " + d.getKuotaHarian() + " pasien)");
+            lblKuota.setForeground(UiUtil.WARNA_BAHAYA);
+        } else {
+            lblKuota.setText(sisa + " dari " + d.getKuotaHarian() + " pasien");
+            lblKuota.setForeground(UiUtil.WARNA_SUKSES);
+        }
     }
 
     private void bersihkanForm() {

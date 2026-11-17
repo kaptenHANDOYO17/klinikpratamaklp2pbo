@@ -11,10 +11,12 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableModel;
 import klinik.controller.DokterController;
 import klinik.exception.DataException;
@@ -31,7 +33,7 @@ public class DokterPanel extends JPanel implements HalamanData {
     private String idTerpilih = null;
 
     private final DefaultTableModel modelTabel = UiUtil.modelTabel(
-            "ID", "Nama", "Poli", "No. SIP", "No. Telp", "Status");
+            "ID", "Nama", "Poli", "No. SIP", "No. Telp", "Kuota/Hari", "Status");
     private final JTable tabel = UiUtil.buatTabel(modelTabel);
     private final JTextField txtCari = new JTextField(18);
     private final JComboBox<String> cbFilter = new JComboBox<>(new String[] {"Semua", "Poli Umum", "Poli Gigi"});
@@ -44,6 +46,8 @@ public class DokterPanel extends JPanel implements HalamanData {
     private final JComboBox<Poli> cbPoli = new JComboBox<>(Poli.values());
     private final JTextField txtSip = new JTextField(15);
     private final JCheckBox chkAktif = new JCheckBox("Aktif praktik");
+    private final JSpinner spKuota = new JSpinner(
+            new SpinnerNumberModel(Dokter.KUOTA_DEFAULT, Dokter.KUOTA_MIN, Dokter.KUOTA_MAKS, 1));
 
     private final Tombol btnTambah = new Tombol("Tambah", UiUtil.WARNA_SUKSES);
     private final Tombol btnUbah = new Tombol("Ubah", UiUtil.WARNA_UTAMA);
@@ -66,7 +70,7 @@ public class DokterPanel extends JPanel implements HalamanData {
 
         add(UiUtil.judulHalaman("Data Dokter", "Kelola dokter Poli Umum dan Poli Gigi (spesialis)"), BorderLayout.NORTH);
         add(UiUtil.splitFormTabel(buatForm(), buatBagianTabel()), BorderLayout.CENTER);
-        UiUtil.aturLebarKolom(tabel, 60, 220, 90, 140, 120, 90);
+        UiUtil.aturLebarKolom(tabel, 60, 220, 90, 140, 120, 80, 90);
 
         txtNama.setName("txtNama");
         txtTelp.setName("txtTelp");
@@ -74,6 +78,7 @@ public class DokterPanel extends JPanel implements HalamanData {
         cbPoli.setName("cbPoli");
         txtSip.setName("txtSip");
         chkAktif.setName("chkAktif");
+        spKuota.setName("spKuota");
         txtCari.setName("txtCari");
         cbFilter.setName("cbFilter");
         tabel.setName("tabel");
@@ -96,6 +101,7 @@ public class DokterPanel extends JPanel implements HalamanData {
         UiUtil.tambahField(form, baris++, "No. Telp", txtTelp);
         UiUtil.tambahField(form, baris++, "Alamat", new JScrollPane(txtAlamat));
         UiUtil.tambahField(form, baris++, "Poli", cbPoli);
+        UiUtil.tambahField(form, baris++, "Kuota/Hari", spKuota);
         UiUtil.tambahField(form, baris++, "No. SIP", txtSip);
         UiUtil.tambahField(form, baris++, "Status", chkAktif);
 
@@ -138,6 +144,7 @@ public class DokterPanel extends JPanel implements HalamanData {
         btnHapus.addActionListener(e -> hapusData());
         btnBersih.addActionListener(e -> bersihkanForm());
         cbFilter.addActionListener(e -> muatTabel());
+        cbPoli.addActionListener(e -> aturKuotaSesuaiPoli());
         UiUtil.saatTeksBerubah(txtCari, this::muatTabel);
         tabel.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -158,6 +165,7 @@ public class DokterPanel extends JPanel implements HalamanData {
         for (Dokter d : daftar) {
             modelTabel.addRow(new Object[] {
                 d.getId(), d.getNama(), d.getPoli(), d.getNoSip(), d.getNoTelp(),
+                d.punyaKuota() ? d.getKuotaHarian() + " pasien" : "-",
                 d.isAktif() ? "Aktif" : "Tidak aktif"
             });
         }
@@ -186,12 +194,23 @@ public class DokterPanel extends JPanel implements HalamanData {
         cbPoli.setSelectedItem(d.getPoli());
         txtSip.setText(d.getNoSip());
         chkAktif.setSelected(d.isAktif());
+        spKuota.setValue(d.punyaKuota() ? d.getKuotaHarian() : Dokter.KUOTA_DEFAULT);
+        aturKuotaSesuaiPoli();
+    }
+
+    /** Kuota harian hanya bisa diisi untuk dokter Poli Gigi. */
+    private void aturKuotaSesuaiPoli() {
+        spKuota.setEnabled(cbPoli.getSelectedItem() == Poli.GIGI);
+    }
+
+    private int kuotaTerpilih() {
+        return ((Number) spKuota.getValue()).intValue();
     }
 
     private void tambahData() {
         try {
             Dokter d = controller.tambah(txtNama.getText(), txtTelp.getText(), txtAlamat.getText(),
-                    (Poli) cbPoli.getSelectedItem(), txtSip.getText(), chkAktif.isSelected());
+                    (Poli) cbPoli.getSelectedItem(), txtSip.getText(), chkAktif.isSelected(), kuotaTerpilih());
             UiUtil.pesanSukses(this, "Dokter " + d.getNama() + " berhasil ditambahkan dengan ID " + d.getId() + ".");
             muatUlang();
         } catch (ValidasiException e) {
@@ -204,7 +223,7 @@ public class DokterPanel extends JPanel implements HalamanData {
     private void ubahData() {
         try {
             Dokter d = controller.ubah(idTerpilih, txtNama.getText(), txtTelp.getText(), txtAlamat.getText(),
-                    (Poli) cbPoli.getSelectedItem(), txtSip.getText(), chkAktif.isSelected());
+                    (Poli) cbPoli.getSelectedItem(), txtSip.getText(), chkAktif.isSelected(), kuotaTerpilih());
             UiUtil.pesanSukses(this, "Data dokter " + d.getNama() + " berhasil diubah.");
             muatUlang();
         } catch (ValidasiException e) {
@@ -243,6 +262,8 @@ public class DokterPanel extends JPanel implements HalamanData {
         cbPoli.setSelectedItem(Poli.UMUM);
         txtSip.setText("");
         chkAktif.setSelected(true);
+        spKuota.setValue(Dokter.KUOTA_DEFAULT);
+        aturKuotaSesuaiPoli();
         txtNama.requestFocusInWindow();
     }
 }
